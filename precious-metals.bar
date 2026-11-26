@@ -1,0 +1,504 @@
+<bar protocol-version="0" version="1.0.4" id="precious-metals" title="Precious Metals · 贵金属"
+     category="finance" description="Precious metals quotes: international gold &amp; silver, platinum, palladium (Sina Finance live quotes) and Shanghai gold Au9999 / Au(T+D) and silver Ag(T+D) (daily tables from jinjia68), DXY and USD/CNY (Sina Finance), gold-silver ratio, Shanghai-London premium, plus a 10-day close trend on the Shanghai rows. 贵金属行情：国际金银铂钯（新浪实时）、上海金 Au9999 / Au(T+D)、上海银 Ag(T+D)、金银比、内外盘溢价、美元指数与美元/人民币，上海行附10日收盘走势。"
+     license="MIT" refresh="1m" material="glass"
+     icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+">
+  <permissions>
+    <network origin="https://www.jinjia68.com" />
+    <network origin="https://hq.sinajs.cn" />
+  </permissions>
+  <docs><![CDATA[Precious Metals · 贵金属 — menu-bar quotes for gold, silver, platinum and palladium.
+
+Menu bar shows Shanghai gold Au9999 (CNY/g) with its day change. The panel lists, in order:
+international gold XAU/USD, Shanghai gold Au9999, Shanghai gold Au(T+D), international silver
+XAG/USD, Shanghai silver Ag(T+D), platinum, palladium, then derived rows: gold-silver ratio,
+Shanghai-London premium, US Dollar Index (DXY) and USD/CNY. Each row shows price, day change
+amount and %, plus the day high/low. The three Shanghai rows also carry a 10-day close trend
+line. Quotes refresh every minute (jinjia68 tables are re-fetched at most once an hour —
+they are daily tables and only change a few times a day).
+
+Sources (public, no key, no login):
+- International metals (XAU/XAG/XPT/XPD): Sina Finance real-time quotes (hq.sinajs.cn,
+  hf_XAU / hf_XAG / hf_XPT / hf_XPD — London spot gold & silver, NYMEX platinum &
+  palladium). Change is intraday vs the open, because this feed does not publish a
+  previous close.
+- Shanghai gold/silver: daily history tables from jinjia68.com
+  (www.jinjia68.com/gold-price/au9999, autd, agtd). SGE publishes a
+  daily sampled reference price, so Shanghai rows show the latest trading day's sampled
+  price with its date — on a closed day that is the last close, labelled with the date.
+- DXY and USD/CNY: Sina Finance real-time quotes (hq.sinajs.cn, DINIW / USDCNY).
+
+Notes:
+- Change conventions differ by market because the sources quote differently. International
+  rows (XAU/XAG/XPT/XPD) are intraday vs the open (Sina live feed, no previous close
+  published). Shanghai rows keep the
+  SGE-published change % (vs the exchange's previous settlement price, not vs the previous
+  close in the table), so the change amount shown is derived from the published price and
+  % (price - price / (1 + pct)) to stay consistent with the published %. DXY and USD/CNY
+  change is intraday vs the open, because Sina's quote feed does not publish a previous
+  close — see the row tooltip.
+- The Shanghai-London premium converts Au9999 (CNY/g) to USD/oz at the current USD/CNY
+  rate (x 31.1035 g/oz) and compares it with the international gold price.
+- Trend lines (Shanghai rows only) are the last 10 trading days' closes from the same
+  jinjia68 tables — real data, not interpolated. International rows have no trend line:
+  Sina's quote feed carries no history. A failed fetch keeps the last good values and shows
+  the last successful update time; the panel never crashes on a failed fetch.]]></docs>
+  <script apis="match-media localStorage"><![CDATA[
+// Precious Metals · 贵金属 for Metrix.Bar. MIT License.
+// v1.0.4: Eyler's browser ALSO cannot open jinjia68.com — his IP is blocked by
+// the site (rate limit from the 1-min polling), not a worker problem. So the four
+// international rows moved to Sina Finance live quotes (hf_XAU/hf_XAG/hf_XPT/hf_XPD,
+// same feed as DXY/USDCNY, verified reachable on his machine); only the three SGE
+// rows stay on jinjia68 (hourly fetch, 30-min backoff, auto-recover when the block
+// lifts). International change is now intraday vs the open, and their trend lines
+// are gone (Sina carries no history) — Shanghai rows keep theirs.
+// v1.0.2: jinjia68 failed on Eyler's machine ("金价68更新失败") while the same
+// 7 pages, regex and request pattern all work from the VM, so the worker is now
+// hardened instead of trusting one fetch pattern: browser-like headers (some
+// WAFs reject bare worker requests), sequential fetches with spacing, per-page
+// isolation (one bad page can no longer fail the whole board), and a 5-min
+// backoff after a total failure instead of hammering every minute.
+// v1.0.1: Yahoo Finance was unreachable from mainland China, so all international
+// quotes moved to jinjia68.com daily tables (same origin as the Shanghai rows, proven
+// reachable); DXY and USD/CNY moved to Sina Finance (hq.sinajs.cn, Referer required).
+// No keys, no login.
+
+const h = (type, props, ...children) =>
+  ({type, props: props || {}, children: children.flat().filter(c => c != null && c !== false && c !== "")});
+
+let dark = false;
+try {
+  const query = globalThis.matchMedia("(prefers-color-scheme: dark)");
+  dark = query.matches;
+  query.addEventListener("change", e => { dark = e.matches; $metrix.invalidate(); });
+} catch { /* light palette */ }
+
+const RED = "#F04245", GREEN = "#0AA859";
+const WIDTH = 340;
+const STORE_KEY = "precious-metals.snapshot.v2";
+const JJ_BASE = "https://www.jinjia68.com/gold-price/";
+const SINA_QUOTE = "https://hq.sinajs.cn/list=hf_XAU,hf_XAG,hf_XPT,hf_XPD,DINIW,USDCNY";
+const G_PER_OZ = 31.1035; // grams per troy ounce
+const TREND_DAYS = 10;
+const JJ_MIN_INTERVAL_MS = 60 * 60 * 1000; // jinjia68 tables are daily; re-fetch at most once an hour
+
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M5 14 L7.5 8 H16.5 L19 14 H5 Z" fill="#D4AF37"/><path d="M6.5 16 H17.5 L18.5 19.5 H5.5 L6.5 16 Z" fill="#B8860B"/></svg>`;
+const ICON = {
+  refresh: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9a9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5m5 4a9 9 0 0 1-9 9a9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>`,
+};
+
+// ---------------------------------------------------------------- helpers
+
+const num = v => typeof v === "number" && Number.isFinite(v);
+const pos = v => num(v) && v > 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmt = (v, d = 2) => num(v)
+  ? v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d})
+  : "—";
+const signed = (v, d = 2) => num(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), d) : "—";
+const signedPct = p => num(p) ? (p > 0 ? "+" : p < 0 ? "−" : "") + Math.abs(p).toFixed(2) + "%" : "—";
+const tint = p => !num(p) ? "textMuted" : p > 0 ? GREEN : p < 0 ? RED : "textMuted";
+// "11-27 05:10" in Shanghai time.
+const localTime = t => {
+  try {
+    return new Date(t).toLocaleString("zh-CN", {timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hour12: false}).replace(/\//g, "-");
+  } catch { return ""; }
+};
+
+// ---------------------------------------------------------------- fetch
+
+// Browser-like headers: jinjia68 failed on Eyler's machine with a bare worker
+// request while the same pages answer a browser UA from the VM, so send browser
+// headers by default. If the Worker forbids a header, fall back to no headers.
+const BROWSER_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+};
+
+async function get(url, timeoutMs = 12000, headers) {
+  const merged = {...BROWSER_HEADERS, ...(headers || {})};
+  let response;
+  try { response = await fetch(url, {signal: AbortSignal.timeout(timeoutMs), headers: merged}); }
+  catch {
+    try { response = await fetch(url, {signal: AbortSignal.timeout(timeoutMs), ...(headers ? {headers} : {})}); }
+    catch { throw new Error("network"); }
+  }
+  // Always drain the body: an unread response keeps its fetch slot.
+  const text = await response.text().catch(() => "");
+  return {status: response.status, ok: response.ok, text, retryAfter: Number(response.headers.get("retry-after"))};
+}
+
+// One row of a jinjia68 history table: 日期 开 高 低 收 涨跌.
+const JJ_ROW = /<td[^>]*>(?:<a[^>]*>)?(\d{4}-\d{2}-\d{2})(?:<\/a>)?<\/td>\s*<td[^>]*>([\d.]+)<\/td>\s*<td[^>]*>([\d.]+)<\/td>\s*<td[^>]*>([\d.]+)<\/td>\s*<td[^>]*>([\d.]+)<\/td>\s*<td[^>]*>([+-]?[\d.]+)%<\/td>/g;
+function decodeHistory(html) {
+  const rows = [];
+  let m;
+  JJ_ROW.lastIndex = 0;
+  while ((m = JJ_ROW.exec(html)) && rows.length < TREND_DAYS) {
+    const [, date, open, high, low, close, pct] = m;
+    const price = parseFloat(close);
+    if (!pos(price)) continue;
+    rows.push({date, open: parseFloat(open), high: parseFloat(high), low: parseFloat(low),
+      price, pctPublished: parseFloat(pct)});
+  }
+  if (!rows.length) throw new Error("unreadable");
+  const head = rows[0];
+  const prev = rows[1] || null;
+  // Trend: last N closes, oldest first, for the chart.
+  const trend = rows.slice().reverse().map(r => ({date: r.date.slice(5), close: r.price}));
+  return {...head, prevClose: prev ? prev.price : null, trend};
+}
+
+// SGE rows keep the published change % (vs the exchange's previous settlement price);
+// the change amount is derived from price and % to stay consistent with the published %.
+function sgeQuote(decoded) {
+  const p = decoded.pctPublished;
+  return {...decoded, pct: num(p) ? p : null,
+    change: num(p) ? decoded.price - decoded.price / (1 + p / 100) : null};
+}
+
+// International rows use the standard prev-close convention from the same table.
+function intlQuote(decoded) {
+  const change = (num(decoded.price) && num(decoded.prevClose)) ? decoded.price - decoded.prevClose : null;
+  const pct = (change !== null && decoded.prevClose) ? change / decoded.prevClose * 100 : null;
+  return {...decoded, change, pct};
+}
+
+// Sina hq.sinajs.cn snapshot. Two layouts:
+// - DINIW / USDCNY: "时间,最新,买,卖,成交量,开盘,最高,最低,昨收,名称,日期" — the
+//   trailing numeric field tracks the live price, so it is NOT a previous close.
+// - hf_XAU / hf_XAG / hf_XPT / hf_XPD: "最新,开盘,, ,最高,最低,时间,,, , , ,日期,名称"
+//   (hf_XAU/XAG carry the open in field 1; NYMEX codes leave field 1 empty and
+//   put the open in field 2). Both layouts: change is intraday vs the open.
+function decodeSina(text) {
+  const out = {};
+  for (const chunk of text.split(";")) {
+    const m = /var hq_str_([\w]+)="([^"]*)"/.exec(chunk);
+    if (!m) continue;
+    const f = m[2].split(",");
+    let price, open, high, low, time = "", date = "";
+    if (m[1].startsWith("hf_")) {
+      price = parseFloat(f[0]);
+      open = parseFloat(f[1]) || parseFloat(f[2]);
+      high = parseFloat(f[4]); low = parseFloat(f[5]);
+      time = f[6] || ""; date = f[12] || "";
+    } else {
+      price = parseFloat(f[1]); open = parseFloat(f[5]);
+      high = parseFloat(f[6]); low = parseFloat(f[7]);
+      time = f[0] || ""; date = f[10] || "";
+    }
+    if (!pos(price)) continue;
+    const change = (pos(open)) ? price - open : null;
+    out[m[1]] = {price, open: pos(open) ? open : null, high: pos(high) ? high : null,
+      low: pos(low) ? low : null, prevClose: pos(open) ? open : null, change,
+      pct: (change !== null && open) ? change / open * 100 : null, time, date};
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- state
+
+// snapshot: {updatedAt, jjFetchedAt, jjNextRetryAt, jjFailed: {key: true},
+//            intl: {key: quote}, sge: {key: quote},
+//            fx: {SYM: quote}, errors: {jj, fx}}
+let snapshot = {updatedAt: 0, jjFetchedAt: 0, jjNextRetryAt: 0, jjFailed: {}, intl: {}, sge: {}, fx: {}, errors: {}};
+let inFlight = false;
+
+function loadSnapshot() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (data && typeof data === "object" && data.intl && data.sge && data.fx) snapshot = data;
+  } catch { /* keep empty snapshot */ }
+}
+function saveSnapshot() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(snapshot)); } catch { /* storage unavailable */ }
+}
+loadSnapshot();
+
+const JJ_PAGES = {au9999: "au9999", autd: "autd", agtd: "agtd"};
+const SGE_KEYS = ["au9999", "autd", "agtd"];
+
+async function fetchJinjia() {
+  // Daily tables: skip re-fetching within the interval, keep the last good values.
+  // Only the three SGE pages live here now — international rows come from Sina.
+  if (Date.now() - (snapshot.jjFetchedAt || 0) < JJ_MIN_INTERVAL_MS && Object.keys(snapshot.sge).length) return;
+  // After a total failure, back off instead of hammering the site every minute.
+  if (snapshot.jjNextRetryAt && Date.now() < snapshot.jjNextRetryAt) return;
+  // Two concurrent fetches, 250ms stagger: fast enough to finish inside the
+  // hook budget, spaced enough not to trip the site's rate limit. (v1.0.2's
+  // first pass fetched fully sequentially with 700ms gaps — too slow, the
+  // last page got cut off in the checker sandbox.)
+  let lastStart = 0;
+  let succeeded = 0;
+  const failed = {};
+  const jobs = Object.entries(JJ_PAGES).map(([key, page]) => (async () => {
+    const wait = lastStart + 250 - Date.now();
+    lastStart = Math.max(Date.now(), lastStart + 250);
+    if (wait > 0) await sleep(wait);
+    try {
+      const res = await get(`${JJ_BASE}${page}`, 20000);
+      if (!res.ok) throw new Error("http " + res.status);
+      const decoded = decodeHistory(res.text);
+      snapshot.sge[key] = sgeQuote(decoded);
+      succeeded++;
+    } catch {
+      failed[key] = true;
+    }
+  })());
+  for (let i = 0; i < jobs.length; i += 2) await Promise.all(jobs.slice(i, i + 2));
+  snapshot.jjFailed = failed;
+  if (succeeded > 0) {
+    snapshot.jjFetchedAt = Date.now();
+    snapshot.jjNextRetryAt = 0;
+  } else {
+    snapshot.jjNextRetryAt = Date.now() + 30 * 60 * 1000;
+  }
+  // Tray error only when nothing at all came back; a partial failure shows
+  // per-row instead (see intlRow/sgeRow), the working rows stay live.
+  snapshot.errors.jj = succeeded === 0 ? "金价68更新失败" : "";
+}
+
+const SINA_METALS = {hf_XAU: "xau", hf_XAG: "xag", hf_XPT: "xpt", hf_XPD: "xpd"};
+
+async function fetchFx() {
+  try {
+    // Sina's quote endpoint requires a Referer; without it the host answers 403.
+    const decoded = decodeSina((await get(SINA_QUOTE, 12000,
+      {Referer: "https://finance.sina.com.cn/"})).text);
+    let got = 0;
+    for (const [sym, key] of Object.entries(SINA_METALS)) {
+      if (decoded[sym]) { snapshot.intl[key] = decoded[sym]; got++; }
+    }
+    for (const sym of ["DINIW", "USDCNY"]) {
+      if (decoded[sym]) { snapshot.fx[sym] = decoded[sym]; got++; }
+    }
+    if (got === 0) throw new Error("unreadable");
+    snapshot.errors.fx = "";
+  } catch {
+    snapshot.errors.fx = "新浪行情更新失败";
+  }
+}
+
+async function run() {
+  if (inFlight) return;
+  inFlight = true;
+  try {
+    snapshot.errors = {jj: "", fx: ""};
+    await Promise.all([fetchJinjia(), fetchFx()]);
+    if (Object.keys(snapshot.intl).length || Object.keys(snapshot.sge).length || Object.keys(snapshot.fx).length) {
+      snapshot.updatedAt = Date.now();
+    }
+    saveSnapshot();
+  } catch { /* keep last good values */ }
+  finally { inFlight = false; $metrix.invalidate(); }
+}
+
+// ---------------------------------------------------------------- derived
+
+const changeOf = q => (num(q?.price) && num(q?.prevClose)) ? q.price - q.prevClose : null;
+
+function derived() {
+  const xau = snapshot.intl.xau, xag = snapshot.intl.xag;
+  const au = snapshot.sge.au9999, cny = snapshot.fx.USDCNY;
+  const out = {};
+  if (num(xau?.price) && num(xag?.price) && xag.price !== 0) {
+    const ratio = xau.price / xag.price;
+    const prevRatio = (num(xau.prevClose) && num(xag.prevClose) && xag.prevClose !== 0)
+      ? xau.prevClose / xag.prevClose : null;
+    out.ratio = {value: ratio, change: prevRatio !== null ? ratio - prevRatio : null,
+      pct: prevRatio !== null ? (ratio - prevRatio) / prevRatio * 100 : null, prev: prevRatio};
+  }
+  if (num(au?.price) && num(cny?.price) && num(xau?.price) && cny.price !== 0 && xau.price !== 0) {
+    const auUsd = au.price * G_PER_OZ / cny.price;
+    out.premium = {value: (auUsd - xau.price) / xau.price * 100, auUsd, gcUsd: xau.price};
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- view
+
+function iconButton(svg, tip, onClick, spinning, key) {
+  return h("Column", {...(key ? {key} : {}), width: 24, height: 22, radius: 5, alignItems: "center", justify: "center",
+      tooltip: tip, onClick, hover: {background: "surfaceHover"}, pressed: {background: "surfacePressed"}},
+    h("Icon", {svg, fontSize: 12, width: 12, height: 12, shrink: 0, textColor: "textMuted",
+      ...(spinning ? {keyframes: {duration: 800, repeat: -1, ease: "linear",
+        frames: [{at: 0, rotate: 0}, {at: 1, rotate: 360}]}} : {})}));
+}
+
+// 10-day close trend, Pulse list-sparkline style (native Chart area series).
+function trendChart(trend, color, decimals) {
+  if (!Array.isArray(trend) || trend.length < 2) return null;
+  const ys = trend.map(p => p.close);
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  const pad = Math.max((hi - lo) * 0.08, hi * 0.0005, 0.0001);
+  const points = trend.map((p, i) => ({x: i, y: p.close, label: p.date, valueLabel: fmt(p.close, decimals)}));
+  return h("Row", {paddingLeft: 12, paddingRight: 12, paddingBottom: 6},
+    h("Chart", {type: "area", height: 30, curve: "linear", strokeWidth: 1.2, xKind: "category",
+      labels: trend.map(p => p.date), xDomain: [0, trend.length - 1], yDomain: [lo - pad, hi + pad],
+      axes: false, grid: false, hover: false, grow: 1, basis: 0, minWidth: 0, ignoreInput: true, appear: false,
+      series: [{name: "trend", color, fill: {from: 0.16, to: 0.01}, points}]}));
+}
+
+function quoteRow({key, name, code, sub, price, change, pct, changeLabel, tooltip, trend, decimals}) {
+  const color = tint(pct);
+  const row = h("Row", {key, gap: 8, padding: 8, radius: 7, alignItems: "center", fillWidth: true,
+      hover: {background: "surfaceHover"}, ...(tooltip ? {tooltip} : {})},
+    h("Column", {width: 148, gap: 2.5, shrink: 0},
+      h("Text", {fontSize: 12.5, fontWeight: 500, singleLine: true}, name),
+      h("Text", {fontSize: 10, textColor: "textMuted", singleLine: true}, sub)),
+    h("Column", {grow: 1, basis: 0, minWidth: 0}),
+    h("Column", {width: 148, gap: 2.5, alignItems: "end", shrink: 0},
+      h("Text", {fontSize: 12.5, fontWeight: 600, fontFeatures: "tnum", singleLine: true,
+        contentTransition: {numeric: true}}, price),
+      h("Text", {fontSize: 10.5, fontWeight: 600, fontFeatures: "tnum", singleLine: true, textColor: color,
+        contentTransition: {numeric: true}},
+        changeLabel !== undefined ? changeLabel
+          : change !== null && change !== undefined
+            ? `${signed(change)}  ${signedPct(pct)}`
+            : (pct !== null && pct !== undefined ? signedPct(pct) : "—"))));
+  const chart = trendChart(trend, color === "textMuted" ? "#8E8E93" : color, decimals ?? 2);
+  return chart ? h("Column", {fillWidth: true}, row, chart) : row;
+}
+
+function intlRow(key, name, code, intlKey, unit, decimals) {
+  const q = snapshot.intl[intlKey];
+  const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
+  const rowFailed = snapshot.errors.fx;
+  const sub = q
+    ? `${q.date.slice(5)} · 高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
+    : (rowFailed ? "更新失败" : "暂无数据");
+  const tooltip = q
+    ? `开盘 ${fmt(q.open, decimals)} · 报价 ${q.time} · 涨跌为日内相对开盘（新浪实时）`
+    : undefined;
+  return quoteRow({key, name, code, sub, price, change: q?.change ?? null, pct: q?.pct ?? null,
+    tooltip, trend: q?.trend, decimals});
+}
+
+function sgeRow(key, name, code, sgeKey, unit, decimals) {
+  const q = snapshot.sge[sgeKey];
+  const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
+  const rowFailed = snapshot.errors.jj || (snapshot.jjFailed && snapshot.jjFailed[sgeKey]);
+  const sub = q
+    ? `${q.date.slice(5)} · 高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
+    : (rowFailed ? "更新失败" : "暂无数据");
+  const tooltip = q
+    ? `开盘 ${fmt(q.open, decimals)} · ${q.date}采样价（日频）· 涨跌以昨结算价为准`
+    : undefined;
+  return quoteRow({key, name, code, sub, price, change: q?.change ?? null, pct: q?.pct ?? null,
+    tooltip, trend: q?.trend, decimals});
+}
+
+function fxRow(key, name, code, sym, unit, decimals) {
+  const q = snapshot.fx[sym];
+  const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
+  const sub = q
+    ? `高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
+    : (snapshot.errors.fx ? (snapshot.fx[sym] ? "更新失败，显示上次数据" : "更新失败") : "暂无数据");
+  const tooltip = q
+    ? `开盘 ${fmt(q.open, decimals)} · 报价 ${q.time} · 涨跌为日内相对开盘（该源不提供昨收）`
+    : undefined;
+  return quoteRow({key, name, code, sub, price, change: q?.change ?? null, pct: q?.pct ?? null, tooltip});
+}
+
+function section(title) {
+  return h("Row", {paddingLeft: 12, paddingRight: 12, paddingTop: 10, paddingBottom: 2},
+    h("Text", {fontSize: 11, fontWeight: 600, textColor: "textMuted"}, title));
+}
+
+function header(refresh) {
+  return h("Row", {alignItems: "center", gap: 8, paddingLeft: 12, paddingRight: 8, paddingTop: 14, paddingBottom: 6},
+    h("Row", {width: 17, height: 13, justify: "end", alignItems: "center"},
+      h("Icon", {svg: LOGO, width: 15, height: 11.5, fontSize: 12, textColor: "accent", shrink: 0})),
+    h("Text", {fontSize: 12.5, fontWeight: 600}, "贵金属 Precious Metals"),
+    h("Spacer"),
+    iconButton(ICON.refresh, "刷新", refresh, !!inFlight));
+}
+
+function footer() {
+  const failed = !!(snapshot.errors.jj || snapshot.errors.fx);
+  const status = failed
+    ? `更新失败 · 上次成功 ${snapshot.updatedAt ? localTime(snapshot.updatedAt) : "—"}`
+    : snapshot.updatedAt ? `更新于 ${localTime(snapshot.updatedAt)}` : "正在获取行情…";
+  return h("Column", {paddingLeft: 12, paddingRight: 8, paddingBottom: 6, gap: 2},
+    h("Row", {alignItems: "center", gap: 5, height: 22},
+      h("Box", {width: 6, height: 6, radius: 3, background: failed ? "#FF9500" : "#34C759CC", shrink: 0}),
+      h("Text", {fontSize: 11, textColor: "textMuted", singleLine: true, shrink: 1}, status),
+      h("Spacer"),
+      h("Text", {fontSize: 11, textColor: "textMuted", singleLine: true}, "每 1 分钟刷新")),
+    h("Text", {fontSize: 10, textColor: "textMuted", singleLine: true},
+      "国际金银铂钯 新浪实时 · 上海盘 金价68 · 美元指数/汇率 新浪财经 · 上海行走势为近10日收盘价"));
+}
+
+function panelBody() {
+  const d = derived();
+  const rows = [
+    intlRow("xau", "国际金 XAU/USD", "现货 · 美元/盎司", "xau", "$", 2),
+    sgeRow("au9999", "上海金 Au9999", "SGE · 元/克", "au9999", "¥", 2),
+    sgeRow("autd", "上海金 Au(T+D)", "SGE · 元/克", "autd", "¥", 2),
+    intlRow("xag", "国际银 XAG/USD", "现货 · 美元/盎司", "xag", "$", 2),
+    sgeRow("agtd", "上海银 Ag(T+D)", "SGE · 元/千克", "agtd", "¥", 2),
+    intlRow("pl", "铂金 PL", "期货 · 美元/盎司", "xpt", "$", 2),
+    intlRow("pa", "钯金 PA", "期货 · 美元/盎司", "xpd", "$", 2),
+  ];
+  const derivedRows = [
+    quoteRow({key: "ratio", name: "金银比 XAU/XAG", code: "国际金 ÷ 国际银",
+      sub: d.ratio ? `开盘金银比 ${fmt(d.ratio.prev, 2)}` : "暂无数据",
+      price: d.ratio ? fmt(d.ratio.value, 2) : "—",
+      change: d.ratio?.change ?? null, pct: d.ratio?.pct ?? null,
+      tooltip: d.ratio ? "金银相对强弱：比值上升表示金强于银" : undefined}),
+    quoteRow({key: "premium", name: "内外盘溢价", code: "上海金 vs 伦敦金",
+      sub: d.premium ? `上海金折合 $${fmt(d.premium.auUsd, 2)}/oz · 伦敦金 $${fmt(d.premium.gcUsd, 2)}/oz` : "暂无数据",
+      price: d.premium ? signedPct(d.premium.value) : "—",
+      change: null, pct: d.premium?.value ?? null,
+      changeLabel: d.premium ? `${signed(d.premium.auUsd - d.premium.gcUsd)} $/oz` : undefined,
+      tooltip: d.premium ? "Au9999（元/克）× 31.1035 ÷ USD/CNY 折算后与伦敦金比较" : undefined}),
+    fxRow("dxy", "美元指数 DXY", "DINIW · 新浪", "DINIW", "", 2),
+    fxRow("cny", "美元/人民币 USD/CNY", "USDCNY · 新浪", "USDCNY", "", 4),
+  ];
+  return [h("Column", {paddingLeft: 4, paddingRight: 4}, ...rows),
+    section("衍生指标"),
+    h("Column", {paddingLeft: 4, paddingRight: 4}, ...derivedRows)];
+}
+
+// ---------------------------------------------------------------- worker
+
+export default {
+  async scheduled(env) {
+    // A slow source must not block the hook: keep loading in the background.
+    await Promise.race([run(), sleep(20000)]);
+  },
+
+  render(env) {
+    const refresh = () => { void run(); };
+    if (!snapshot.updatedAt && !inFlight) setTimeout(() => { void run(); }, 0);
+
+    const au = snapshot.sge.au9999;
+    const xau = snapshot.intl.xau;
+    const trayText = au
+      ? `上海金 ${fmt(au.price, 2)} ${signedPct(au.pct)}`
+      : xau ? `国际金 $${fmt(xau.price, 2)} ${signedPct(xau.pct)}` : "";
+    const failed = snapshot.errors.jj || snapshot.errors.fx;
+    const tray = {
+      ...(trayText ? {title: trayText} : {icon: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+`, iconTemplate: true}),
+      tooltip: trayText ? `${trayText} · 贵金属` : "贵金属 Precious Metals",
+      error: failed || "",
+      menu: [
+        {label: "刷新", onClick: refresh},
+        {separator: true},
+        {label: "上海金 Au9999 · SGE", disabled: true},
+      ],
+    };
+
+    return {
+      tray,
+      panel: h("Column", {preferredWidth: WIDTH, preferredHeight: 600, fill: true, minHeight: 0, safeArea: true,
+          shortcuts: {"CmdOrCtrl+R": refresh}},
+        header(refresh),
+        h("Scroll", {grow: 1, minHeight: 0, fillWidth: true}, panelBody()),
+        footer()),
+    };
+  },
+};
+  ]]></script>
+</bar>
