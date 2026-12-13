@@ -1,4 +1,4 @@
-<bar protocol-version="0" version="1.0.4" id="precious-metals" title="Precious Metals · 贵金属"
+<bar protocol-version="0" version="1.0.5" id="precious-metals" title="Precious Metals · 贵金属"
      category="finance" description="Precious metals quotes: international gold &amp; silver, platinum, palladium (Sina Finance live quotes) and Shanghai gold Au9999 / Au(T+D) and silver Ag(T+D) (daily tables from jinjia68), DXY and USD/CNY (Sina Finance), gold-silver ratio, Shanghai-London premium, plus a 10-day close trend on the Shanghai rows. 贵金属行情：国际金银铂钯（新浪实时）、上海金 Au9999 / Au(T+D)、上海银 Ag(T+D)、金银比、内外盘溢价、美元指数与美元/人民币，上海行附10日收盘走势。"
      license="MIT" refresh="1m" material="glass"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+">
@@ -257,6 +257,7 @@ async function fetchJinjia() {
   // Tray error only when nothing at all came back; a partial failure shows
   // per-row instead (see intlRow/sgeRow), the working rows stay live.
   snapshot.errors.jj = succeeded === 0 ? "金价68更新失败" : "";
+  return succeeded > 0;
 }
 
 const SINA_METALS = {hf_XAU: "xau", hf_XAG: "xag", hf_XPT: "xpt", hf_XPD: "xpd"};
@@ -267,14 +268,19 @@ async function fetchFx() {
     const decoded = decodeSina((await get(SINA_QUOTE, 12000,
       {Referer: "https://finance.sina.com.cn/"})).text);
     let got = 0;
+    const missing = {};
     for (const [sym, key] of Object.entries(SINA_METALS)) {
       if (decoded[sym]) { snapshot.intl[key] = decoded[sym]; got++; }
+      else missing[sym] = true;
     }
     for (const sym of ["DINIW", "USDCNY"]) {
       if (decoded[sym]) { snapshot.fx[sym] = decoded[sym]; got++; }
+      else missing[sym] = true;
     }
     if (got === 0) throw new Error("unreadable");
+    snapshot.fxFailed = missing;
     snapshot.errors.fx = "";
+    return true;
   } catch {
     snapshot.errors.fx = "新浪行情更新失败";
   }
@@ -284,11 +290,9 @@ async function run() {
   if (inFlight) return;
   inFlight = true;
   try {
-    snapshot.errors = {jj: "", fx: ""};
-    await Promise.all([fetchJinjia(), fetchFx()]);
-    if (Object.keys(snapshot.intl).length || Object.keys(snapshot.sge).length || Object.keys(snapshot.fx).length) {
-      snapshot.updatedAt = Date.now();
-    }
+    // A skipped or failed source can still have cached prices.
+    const [daily, live] = await Promise.all([fetchJinjia(), fetchFx()]);
+    if (daily || live) snapshot.updatedAt = Date.now();
     saveSnapshot();
   } catch { /* keep last good values */ }
   finally { inFlight = false; $metrix.invalidate(); }
@@ -299,8 +303,10 @@ async function run() {
 const changeOf = q => (num(q?.price) && num(q?.prevClose)) ? q.price - q.prevClose : null;
 
 function derived() {
-  const xau = snapshot.intl.xau, xag = snapshot.intl.xag;
-  const au = snapshot.sge.au9999, cny = snapshot.fx.USDCNY;
+  const xau = snapshot.errors.fx || snapshot.fxFailed?.hf_XAU ? null : snapshot.intl.xau;
+  const xag = snapshot.fxFailed?.hf_XAG ? null : snapshot.intl.xag;
+  const au = snapshot.errors.jj || snapshot.jjFailed?.au9999 ? null : snapshot.sge.au9999;
+  const cny = snapshot.fxFailed?.USDCNY ? null : snapshot.fx.USDCNY;
   const out = {};
   if (num(xau?.price) && num(xag?.price) && xag.price !== 0) {
     const ratio = xau.price / xag.price;
@@ -364,8 +370,8 @@ function quoteRow({key, name, code, sub, price, change, pct, changeLabel, toolti
 function intlRow(key, name, code, intlKey, unit, decimals) {
   const q = snapshot.intl[intlKey];
   const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
-  const rowFailed = snapshot.errors.fx;
-  const sub = q
+  const rowFailed = snapshot.errors.fx || snapshot.fxFailed?.["hf_" + intlKey.toUpperCase()];
+  const sub = q && rowFailed ? `缓存 · ${q.date}` : q
     ? `${q.date.slice(5)} · 高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
     : (rowFailed ? "更新失败" : "暂无数据");
   const tooltip = q
@@ -379,7 +385,7 @@ function sgeRow(key, name, code, sgeKey, unit, decimals) {
   const q = snapshot.sge[sgeKey];
   const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
   const rowFailed = snapshot.errors.jj || (snapshot.jjFailed && snapshot.jjFailed[sgeKey]);
-  const sub = q
+  const sub = q && rowFailed ? `缓存 · ${q.date}` : q
     ? `${q.date.slice(5)} · 高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
     : (rowFailed ? "更新失败" : "暂无数据");
   const tooltip = q
@@ -392,9 +398,10 @@ function sgeRow(key, name, code, sgeKey, unit, decimals) {
 function fxRow(key, name, code, sym, unit, decimals) {
   const q = snapshot.fx[sym];
   const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
-  const sub = q
+  const rowFailed = snapshot.errors.fx || snapshot.fxFailed?.[sym];
+  const sub = q && rowFailed ? `缓存 · ${q.date} ${q.time}` : q
     ? `高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
-    : (snapshot.errors.fx ? (snapshot.fx[sym] ? "更新失败，显示上次数据" : "更新失败") : "暂无数据");
+    : (rowFailed ? "更新失败" : "暂无数据");
   const tooltip = q
     ? `开盘 ${fmt(q.open, decimals)} · 报价 ${q.time} · 涨跌为日内相对开盘（该源不提供昨收）`
     : undefined;
@@ -416,9 +423,10 @@ function header(refresh) {
 }
 
 function footer() {
-  const failed = !!(snapshot.errors.jj || snapshot.errors.fx);
+  const failed = snapshot.errors.jj || snapshot.errors.fx ||
+    Object.keys(snapshot.jjFailed || {}).length || Object.keys(snapshot.fxFailed || {}).length;
   const status = failed
-    ? `更新失败 · 上次成功 ${snapshot.updatedAt ? localTime(snapshot.updatedAt) : "—"}`
+    ? `行情未完全更新 · 上次成功 ${snapshot.updatedAt ? localTime(snapshot.updatedAt) : "—"}`
     : snapshot.updatedAt ? `更新于 ${localTime(snapshot.updatedAt)}` : "正在获取行情…";
   return h("Column", {paddingLeft: 12, paddingRight: 8, paddingBottom: 6, gap: 2},
     h("Row", {alignItems: "center", gap: 5, height: 22},
@@ -471,14 +479,15 @@ export default {
 
   render(env) {
     const refresh = () => { void run(); };
-    if (!snapshot.updatedAt && !inFlight) setTimeout(() => { void run(); }, 0);
+    if (!snapshot.updatedAt && !inFlight && !snapshot.errors.fx) setTimeout(() => { void run(); }, 0);
 
     const au = snapshot.sge.au9999;
     const xau = snapshot.intl.xau;
     const trayText = au
       ? `上海金 ${fmt(au.price, 2)} ${signedPct(au.pct)}`
       : xau ? `国际金 $${fmt(xau.price, 2)} ${signedPct(xau.pct)}` : "";
-    const failed = snapshot.errors.jj || snapshot.errors.fx;
+    const failed = snapshot.errors.jj || snapshot.errors.fx ||
+      (au && snapshot.jjFailed?.au9999 || !au && snapshot.fxFailed?.hf_XAU ? "显示缓存行情" : "");
     const tray = {
       ...(trayText ? {title: trayText} : {icon: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+`, iconTemplate: true}),
       tooltip: trayText ? `${trayText} · 贵金属` : "贵金属 Precious Metals",
