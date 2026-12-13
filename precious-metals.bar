@@ -1,4 +1,4 @@
-<bar protocol-version="0" version="1.0.5" id="precious-metals" title="Precious Metals · 贵金属"
+<bar protocol-version="0" version="1.1.0" id="precious-metals" title="Precious Metals · 贵金属"
      category="finance" description="Precious metals quotes: international gold &amp; silver, platinum, palladium (Sina Finance live quotes) and Shanghai gold Au9999 / Au(T+D) and silver Ag(T+D) (daily tables from jinjia68), DXY and USD/CNY (Sina Finance), gold-silver ratio, Shanghai-London premium, plus a 10-day close trend on the Shanghai rows. 贵金属行情：国际金银铂钯（新浪实时）、上海金 Au9999 / Au(T+D)、上海银 Ag(T+D)、金银比、内外盘溢价、美元指数与美元/人民币，上海行附10日收盘走势。"
      license="MIT" refresh="1m" material="glass"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+">
@@ -11,9 +11,9 @@
 Menu bar shows Shanghai gold Au9999 (CNY/g) with its day change. The panel lists, in order:
 international gold XAU/USD, Shanghai gold Au9999, Shanghai gold Au(T+D), international silver
 XAG/USD, Shanghai silver Ag(T+D), platinum, palladium, then derived rows: gold-silver ratio,
-Shanghai-London premium, US Dollar Index (DXY) and USD/CNY. Each row shows price, day change
-amount and %, plus the day high/low. The three Shanghai rows also carry a 10-day close trend
-line. Quotes refresh every minute (jinjia68 tables are re-fetched at most once an hour —
+Shanghai-London premium, US Dollar Index (DXY) and USD/CNY. Select a row to inspect the available
+open, high and low prices. The three Shanghai quotes include a 10-day closing trend.
+Shanghai Au9999 is selected by default. Quotes refresh every minute (jinjia68 tables are re-fetched at most once an hour —
 they are daily tables and only change a few times a day).
 
 Sources (public, no key, no login):
@@ -65,15 +65,8 @@ Notes:
 const h = (type, props, ...children) =>
   ({type, props: props || {}, children: children.flat().filter(c => c != null && c !== false && c !== "")});
 
-let dark = false;
-try {
-  const query = globalThis.matchMedia("(prefers-color-scheme: dark)");
-  dark = query.matches;
-  query.addEventListener("change", e => { dark = e.matches; $metrix.invalidate(); });
-} catch { /* light palette */ }
-
-const RED = "#F04245", GREEN = "#0AA859";
-const WIDTH = 340;
+const RED = "danger", GREEN = "success";
+const WIDTH = 436;
 const STORE_KEY = "precious-metals.snapshot.v2";
 const JJ_BASE = "https://www.jinjia68.com/gold-price/";
 const SINA_QUOTE = "https://hq.sinajs.cn/list=hf_XAU,hf_XAG,hf_XPT,hf_XPD,DINIW,USDCNY";
@@ -332,141 +325,136 @@ function iconButton(svg, tip, onClick, spinning, key) {
         frames: [{at: 0, rotate: 0}, {at: 1, rotate: 360}]}} : {})}));
 }
 
-// 10-day close trend, Pulse list-sparkline style (native Chart area series).
-function trendChart(trend, color, decimals) {
-  if (!Array.isArray(trend) || trend.length < 2) return null;
+let selected = null;
+
+const text = (value, props = {}) => h("Text", {fontSize: 12, singleLine: true, fontFeatures: "tnum", ...props}, value);
+const caption = (value, props) => text(value, {fontSize: 11, textColor: "textMuted", ...props});
+
+function trendChart(trend, decimals) {
   const ys = trend.map(p => p.close);
-  let lo = Math.min(...ys), hi = Math.max(...ys);
+  const lo = Math.min(...ys), hi = Math.max(...ys);
   const pad = Math.max((hi - lo) * 0.08, hi * 0.0005, 0.0001);
   const points = trend.map((p, i) => ({x: i, y: p.close, label: p.date, valueLabel: fmt(p.close, decimals)}));
-  return h("Row", {paddingLeft: 12, paddingRight: 12, paddingBottom: 6},
-    h("Chart", {type: "area", height: 30, curve: "linear", strokeWidth: 1.2, xKind: "category",
-      labels: trend.map(p => p.date), xDomain: [0, trend.length - 1], yDomain: [lo - pad, hi + pad],
-      axes: false, grid: false, hover: false, grow: 1, basis: 0, minWidth: 0, ignoreInput: true, appear: false,
-      series: [{name: "trend", color, fill: {from: 0.16, to: 0.01}, points}]}));
-}
-
-function quoteRow({key, name, code, sub, price, change, pct, changeLabel, tooltip, trend, decimals}) {
-  const color = tint(pct);
-  const row = h("Row", {key, gap: 8, padding: 8, radius: 7, alignItems: "center", fillWidth: true,
-      hover: {background: "surfaceHover"}, ...(tooltip ? {tooltip} : {})},
-    h("Column", {width: 148, gap: 2.5, shrink: 0},
-      h("Text", {fontSize: 12.5, fontWeight: 500, singleLine: true}, name),
-      h("Text", {fontSize: 10, textColor: "textMuted", singleLine: true}, sub)),
-    h("Column", {grow: 1, basis: 0, minWidth: 0}),
-    h("Column", {width: 148, gap: 2.5, alignItems: "end", shrink: 0},
-      h("Text", {fontSize: 12.5, fontWeight: 600, fontFeatures: "tnum", singleLine: true,
-        contentTransition: {numeric: true}}, price),
-      h("Text", {fontSize: 10.5, fontWeight: 600, fontFeatures: "tnum", singleLine: true, textColor: color,
-        contentTransition: {numeric: true}},
-        changeLabel !== undefined ? changeLabel
-          : change !== null && change !== undefined
-            ? `${signed(change)}  ${signedPct(pct)}`
-            : (pct !== null && pct !== undefined ? signedPct(pct) : "—"))));
-  const chart = trendChart(trend, color === "textMuted" ? "#8E8E93" : color, decimals ?? 2);
-  return chart ? h("Column", {fillWidth: true}, row, chart) : row;
-}
-
-function intlRow(key, name, code, intlKey, unit, decimals) {
-  const q = snapshot.intl[intlKey];
-  const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
-  const rowFailed = snapshot.errors.fx || snapshot.fxFailed?.["hf_" + intlKey.toUpperCase()];
-  const sub = q && rowFailed ? `缓存 · ${q.date}` : q
-    ? `${q.date.slice(5)} · 高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
-    : (rowFailed ? "更新失败" : "暂无数据");
-  const tooltip = q
-    ? `开盘 ${fmt(q.open, decimals)} · 报价 ${q.time} · 涨跌为日内相对开盘（新浪实时）`
-    : undefined;
-  return quoteRow({key, name, code, sub, price, change: q?.change ?? null, pct: q?.pct ?? null,
-    tooltip, trend: q?.trend, decimals});
-}
-
-function sgeRow(key, name, code, sgeKey, unit, decimals) {
-  const q = snapshot.sge[sgeKey];
-  const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
-  const rowFailed = snapshot.errors.jj || (snapshot.jjFailed && snapshot.jjFailed[sgeKey]);
-  const sub = q && rowFailed ? `缓存 · ${q.date}` : q
-    ? `${q.date.slice(5)} · 高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
-    : (rowFailed ? "更新失败" : "暂无数据");
-  const tooltip = q
-    ? `开盘 ${fmt(q.open, decimals)} · ${q.date}采样价（日频）· 涨跌以昨结算价为准`
-    : undefined;
-  return quoteRow({key, name, code, sub, price, change: q?.change ?? null, pct: q?.pct ?? null,
-    tooltip, trend: q?.trend, decimals});
-}
-
-function fxRow(key, name, code, sym, unit, decimals) {
-  const q = snapshot.fx[sym];
-  const price = q ? `${unit}${fmt(q.price, decimals)}` : "—";
-  const rowFailed = snapshot.errors.fx || snapshot.fxFailed?.[sym];
-  const sub = q && rowFailed ? `缓存 · ${q.date} ${q.time}` : q
-    ? `高 ${fmt(q.high, decimals)} · 低 ${fmt(q.low, decimals)}`
-    : (rowFailed ? "更新失败" : "暂无数据");
-  const tooltip = q
-    ? `开盘 ${fmt(q.open, decimals)} · 报价 ${q.time} · 涨跌为日内相对开盘（该源不提供昨收）`
-    : undefined;
-  return quoteRow({key, name, code, sub, price, change: q?.change ?? null, pct: q?.pct ?? null, tooltip});
-}
-
-function section(title) {
-  return h("Row", {paddingLeft: 12, paddingRight: 12, paddingTop: 10, paddingBottom: 2},
-    h("Text", {fontSize: 11, fontWeight: 600, textColor: "textMuted"}, title));
+  return h("Chart", {type: "area", height: 48, curve: "linear", strokeWidth: 1.5, xKind: "category",
+    labels: trend.map(p => p.date), xDomain: [0, trend.length - 1], yDomain: [lo - pad, hi + pad],
+    axes: false, grid: false, hover: true, fillWidth: true, appear: false,
+    series: [{name: "收盘", color: "#CF911D", fill: {from: 0.24, to: 0.01}, points}]});
 }
 
 function header(refresh) {
-  return h("Row", {alignItems: "center", gap: 8, paddingLeft: 12, paddingRight: 8, paddingTop: 14, paddingBottom: 6},
-    h("Row", {width: 17, height: 13, justify: "end", alignItems: "center"},
-      h("Icon", {svg: LOGO, width: 15, height: 11.5, fontSize: 12, textColor: "accent", shrink: 0})),
-    h("Text", {fontSize: 12.5, fontWeight: 600}, "贵金属 Precious Metals"),
+  return h("Row", {alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 8, height: 42},
+    h("Icon", {svg: LOGO, width: 20, height: 20, fontSize: 20, textColor: "warning"}),
+    text("贵金属", {fontSize: 14, fontWeight: 700}),
+    caption("PRECIOUS METALS", {fontWeight: 600, letterSpacing: 0.6}),
     h("Spacer"),
-    iconButton(ICON.refresh, "刷新", refresh, !!inFlight));
+    caption(inFlight ? "刷新中…" : snapshot.updatedAt ? localTime(snapshot.updatedAt)
+      : snapshot.errors.fx || snapshot.errors.jj ? "暂无报价" : "正在获取行情…"),
+    iconButton(ICON.refresh, "刷新", refresh, inFlight, "refresh"));
 }
 
-function footer() {
-  const failed = snapshot.errors.jj || snapshot.errors.fx ||
-    Object.keys(snapshot.jjFailed || {}).length || Object.keys(snapshot.fxFailed || {}).length;
-  const status = failed
-    ? `行情未完全更新 · 上次成功 ${snapshot.updatedAt ? localTime(snapshot.updatedAt) : "—"}`
-    : snapshot.updatedAt ? `更新于 ${localTime(snapshot.updatedAt)}` : "正在获取行情…";
-  return h("Column", {paddingLeft: 12, paddingRight: 8, paddingBottom: 6, gap: 2},
-    h("Row", {alignItems: "center", gap: 5, height: 22},
-      h("Box", {width: 6, height: 6, radius: 3, background: failed ? "#FF9500" : "#34C759CC", shrink: 0}),
-      h("Text", {fontSize: 11, textColor: "textMuted", singleLine: true, shrink: 1}, status),
-      h("Spacer"),
-      h("Text", {fontSize: 11, textColor: "textMuted", singleLine: true}, "每 1 分钟刷新")),
-    h("Text", {fontSize: 10, textColor: "textMuted", singleLine: true},
-      "国际金银铂钯 新浪实时 · 上海盘 金价68 · 美元指数/汇率 新浪财经 · 上海行走势为近10日收盘价"));
+const columns = {paddingLeft: 14, paddingRight: 14, alignItems: "center", fillWidth: true};
+const nameCell = {grow: 1, minWidth: 0, basis: 0};
+const unitCell = {width: 60, shrink: 0};
+const priceCell = {width: 84, textAlign: "end", shrink: 0};
+const changeCell = {width: 74, textAlign: "end", shrink: 0};
+const pctCell = {width: 68, textAlign: "end", shrink: 0};
+
+function heading(title) {
+  return h("Row", {...columns, height: 24, background: "surface"},
+    caption(title, {...nameCell, textColor: "text", fontWeight: 600}),
+    caption("单位", unitCell), caption("最新", priceCell), caption("涨跌", changeCell), caption("涨跌幅", pctCell));
+}
+
+function quoteRow({key, name, code, unit, q, decimals = 2, failed, note}, active) {
+  const premium = key === "premium";
+  const color = tint(premium ? q?.value : q?.pct);
+  return h("Row", {...columns, key, height: 28,
+      background: active ? "#EDA42126" : "transparent",
+      hover: {background: "surfaceHover"}, pressed: {background: "surfacePressed"},
+      tooltip: failed ? (q ? "更新失败，显示缓存" : "更新失败") : note,
+      onClick: () => { selected = key; $metrix.invalidate(); }},
+    h("Row", {...nameCell, alignItems: "center", gap: 5},
+      text(name, {fontWeight: 600}),
+      code && caption(code),
+      failed && q && h("Box", {width: 5, height: 5, radius: 3, background: "#ED9610"})),
+    caption(unit, unitCell),
+    text(premium ? signedPct(q?.value) : fmt(q?.price ?? q?.value, decimals),
+      {...priceCell, fontSize: 13, fontWeight: 600, textColor: premium ? color : "text"}),
+    premium && q
+      ? text(`价差 ${signed(q.auUsd - q.gcUsd)} 美元/盎司`,
+          {width: changeCell.width + pctCell.width, textAlign: "end", textColor: color})
+      : [text(signed(q?.change, decimals), {...changeCell, textColor: color}),
+         text(signedPct(q?.pct), {...pctCell, fontWeight: 600, textColor: color})]);
+}
+
+function detail({key, name, code, q, decimals = 2, failed, note}) {
+  const trend = q?.trend;
+  const chart = Array.isArray(trend) && trend.length > 1;
+  const title = h("Row", {alignItems: "center", gap: 6},
+    text([name, code].filter(Boolean).join(" "), {fontWeight: 600}),
+    chart && caption(`近 ${trend.length} 日收盘`),
+    h("Spacer"),
+    failed && caption(q ? "缓存" : "更新失败", {textColor: "warning"}),
+    (q?.date || q?.time) && caption([q.date, q.time].filter(Boolean).join(" ")));
+  let body;
+  if (!q) {
+    body = caption("暂无数据");
+  } else if (key === "ratio") {
+    body = text(`国际金 ${fmt(snapshot.intl.xau.price)} ÷ 国际银 ${fmt(snapshot.intl.xag.price)}     开盘比值 ${fmt(q.prev)}`);
+  } else if (key === "premium") {
+    body = text(`上海金折合 ${fmt(q.auUsd)}     伦敦金 ${fmt(q.gcUsd)}     美元/盎司`);
+  } else {
+    body = h("Row", {alignItems: "center", justify: "space-between"},
+      ...[["开盘", q.open], ["最高", q.high], ["最低", q.low]].map(([label, value]) =>
+        h("Row", {alignItems: "center", gap: 5}, caption(label), text(fmt(value, decimals), {fontWeight: 600}))));
+  }
+  return h("Column", {paddingLeft: 14, paddingRight: 14, height: 114, justify: "center", gap: chart ? 6 : 12},
+    title, chart && trendChart(trend, decimals), body, !chart && caption(note));
+}
+
+function footer(hasCache) {
+  const {errors, jjFailed, fxFailed} = snapshot;
+  const issues = [errors.fx || (Object.keys(fxFailed || {}).length ? "国际盘部分更新失败" : ""), errors.jj || (Object.keys(jjFailed || {}).length ? "上海盘部分更新失败" : "")].filter(Boolean);
+  return h("Row", {...columns, height: 30},
+    issues.length ? caption(issues.join(" · ") + (hasCache ? " · 橙点为缓存" : "") + (snapshot.updatedAt ? " · 上次成功 " + localTime(snapshot.updatedAt) : ""), {textColor: "warning"})
+      : caption("新浪财经 · 国际盘与汇率     金价68 · 上海盘日价"),
+    h("Spacer"), caption("每分钟刷新"));
 }
 
 function panelBody() {
+  const {intl, sge, fx, errors, jjFailed, fxFailed} = snapshot;
   const d = derived();
-  const rows = [
-    intlRow("xau", "国际金 XAU/USD", "现货 · 美元/盎司", "xau", "$", 2),
-    sgeRow("au9999", "上海金 Au9999", "SGE · 元/克", "au9999", "¥", 2),
-    sgeRow("autd", "上海金 Au(T+D)", "SGE · 元/克", "autd", "¥", 2),
-    intlRow("xag", "国际银 XAG/USD", "现货 · 美元/盎司", "xag", "$", 2),
-    sgeRow("agtd", "上海银 Ag(T+D)", "SGE · 元/千克", "agtd", "¥", 2),
-    intlRow("pl", "铂金 PL", "期货 · 美元/盎司", "xpt", "$", 2),
-    intlRow("pa", "钯金 PA", "期货 · 美元/盎司", "xpd", "$", 2),
+  const live = (key, name, code, q, unit = "美元/盎司", decimals = 2) =>
+    ({key, name, code, unit, q, decimals, failed: errors.fx || fxFailed?.["hf_" + key.toUpperCase()] || fxFailed?.[key === "dxy" ? "DINIW" : key === "cny" ? "USDCNY" : ""], note: "新浪财经 · 日内涨跌相对开盘价"});
+  const shanghai = (key, name, code, unit) =>
+    ({key, name, code, unit, q: sge[key], failed: errors.jj || jjFailed?.[key], note: "金价68 · 日采样价，涨跌相对昨结算价"});
+  const metals = [
+    live("xau", "国际金", "XAU", intl.xau),
+    shanghai("au9999", "上海金", "Au9999", "元/克"),
+    shanghai("autd", "上海金", "Au(T+D)", "元/克"),
+    live("xag", "国际银", "XAG", intl.xag),
+    shanghai("agtd", "上海银", "Ag(T+D)", "元/千克"),
+    live("xpt", "铂金", "PL", intl.xpt),
+    live("xpd", "钯金", "PA", intl.xpd),
   ];
-  const derivedRows = [
-    quoteRow({key: "ratio", name: "金银比 XAU/XAG", code: "国际金 ÷ 国际银",
-      sub: d.ratio ? `开盘金银比 ${fmt(d.ratio.prev, 2)}` : "暂无数据",
-      price: d.ratio ? fmt(d.ratio.value, 2) : "—",
-      change: d.ratio?.change ?? null, pct: d.ratio?.pct ?? null,
-      tooltip: d.ratio ? "金银相对强弱：比值上升表示金强于银" : undefined}),
-    quoteRow({key: "premium", name: "内外盘溢价", code: "上海金 vs 伦敦金",
-      sub: d.premium ? `上海金折合 $${fmt(d.premium.auUsd, 2)}/oz · 伦敦金 $${fmt(d.premium.gcUsd, 2)}/oz` : "暂无数据",
-      price: d.premium ? signedPct(d.premium.value) : "—",
-      change: null, pct: d.premium?.value ?? null,
-      changeLabel: d.premium ? `${signed(d.premium.auUsd - d.premium.gcUsd)} $/oz` : undefined,
-      tooltip: d.premium ? "Au9999（元/克）× 31.1035 ÷ USD/CNY 折算后与伦敦金比较" : undefined}),
-    fxRow("dxy", "美元指数 DXY", "DINIW · 新浪", "DINIW", "", 2),
-    fxRow("cny", "美元/人民币 USD/CNY", "USDCNY · 新浪", "USDCNY", "", 4),
+  const indicators = [
+    {key: "ratio", name: "金银比", code: "XAU/XAG", unit: "倍", q: d.ratio, failed: errors.fx,
+      note: "比值上升表示国际金强于国际银，涨跌相对开盘比值"},
+    {key: "premium", name: "内外盘溢价", unit: "%", q: d.premium, failed: errors.fx || errors.jj || jjFailed?.au9999,
+      note: "Au9999（元/克）× 31.1035 ÷ USD/CNY 折算后与伦敦金比较"},
+    live("dxy", "美元指数", "DXY", fx.DINIW, "点"),
+    live("cny", "美元兑人民币", "", fx.USDCNY, "元/美元", 4),
   ];
-  return [h("Column", {paddingLeft: 4, paddingRight: 4}, ...rows),
-    section("衍生指标"),
-    h("Column", {paddingLeft: 4, paddingRight: 4}, ...derivedRows)];
+  const rows = [...metals, ...indicators];
+  const current = rows.find(row => row.key === selected) || metals.find(row => row.q?.trend?.length > 1)
+    || rows.find(row => row.q) || metals[0];
+  const renderRow = row => quoteRow(row, row === current);
+  return [
+    h("Scroll", {grow: 1, minHeight: 0, fillWidth: true},
+      heading("品种"), metals.map(renderRow), heading("衍生指标"), indicators.map(renderRow),
+      h("Divider"), detail(current)),
+    footer(rows.some(row => row.failed && row.q)),
+  ];
 }
 
 // ---------------------------------------------------------------- worker
@@ -501,11 +489,10 @@ export default {
 
     return {
       tray,
-      panel: h("Column", {preferredWidth: WIDTH, preferredHeight: 600, fill: true, minHeight: 0, safeArea: true,
+      panel: h("Column", {preferredWidth: WIDTH, preferredHeight: 544, fill: true, minHeight: 0, safeArea: true,
           shortcuts: {"CmdOrCtrl+R": refresh}},
         header(refresh),
-        h("Scroll", {grow: 1, minHeight: 0, fillWidth: true}, panelBody()),
-        footer()),
+        panelBody()),
     };
   },
 };

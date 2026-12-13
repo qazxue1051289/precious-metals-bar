@@ -24,7 +24,8 @@ once it is listed there. No key, no login, no setup.
   (vs the previous settlement price).
 - **DXY and USD/CNY**: Sina Finance real-time quotes (`DINIW` / `USDCNY`).
 
-The three Shanghai rows also carry a 10-day closing-price trend line (real
+Select a row to inspect its details below the table. Shanghai Au9999 is
+selected by default. Each Shanghai quote includes a 10-day trend (real
 closes from the same tables, not interpolated). International rows have no
 trend line — Sina's quote feed carries no history. Quotes refresh every
 minute; the daily jinjia68 tables are re-fetched at most once an hour.
