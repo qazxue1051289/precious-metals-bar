@@ -250,6 +250,7 @@ async function fetchJinjia() {
   // Tray error only when nothing at all came back; a partial failure shows
   // per-row instead (see intlRow/sgeRow), the working rows stay live.
   snapshot.errors.jj = succeeded === 0 ? "金价68更新失败" : "";
+  return succeeded > 0;
 }
 
 const SINA_METALS = {hf_XAU: "xau", hf_XAG: "xag", hf_XPT: "xpt", hf_XPD: "xpd"};
@@ -260,14 +261,19 @@ async function fetchFx() {
     const decoded = decodeSina((await get(SINA_QUOTE, 12000,
       {Referer: "https://finance.sina.com.cn/"})).text);
     let got = 0;
+    const missing = {};
     for (const [sym, key] of Object.entries(SINA_METALS)) {
       if (decoded[sym]) { snapshot.intl[key] = decoded[sym]; got++; }
+      else missing[sym] = true;
     }
     for (const sym of ["DINIW", "USDCNY"]) {
       if (decoded[sym]) { snapshot.fx[sym] = decoded[sym]; got++; }
+      else missing[sym] = true;
     }
     if (got === 0) throw new Error("unreadable");
+    snapshot.fxFailed = missing;
     snapshot.errors.fx = "";
+    return true;
   } catch {
     snapshot.errors.fx = "新浪行情更新失败";
   }
@@ -277,11 +283,9 @@ async function run() {
   if (inFlight) return;
   inFlight = true;
   try {
-    snapshot.errors = {jj: "", fx: ""};
-    await Promise.all([fetchJinjia(), fetchFx()]);
-    if (Object.keys(snapshot.intl).length || Object.keys(snapshot.sge).length || Object.keys(snapshot.fx).length) {
-      snapshot.updatedAt = Date.now();
-    }
+    // A skipped or failed source can still have cached prices.
+    const [daily, live] = await Promise.all([fetchJinjia(), fetchFx()]);
+    if (daily || live) snapshot.updatedAt = Date.now();
     saveSnapshot();
   } catch { /* keep last good values */ }
   finally { inFlight = false; $metrix.invalidate(); }
@@ -292,8 +296,10 @@ async function run() {
 const changeOf = q => (num(q?.price) && num(q?.prevClose)) ? q.price - q.prevClose : null;
 
 function derived() {
-  const xau = snapshot.intl.xau, xag = snapshot.intl.xag;
-  const au = snapshot.sge.au9999, cny = snapshot.fx.USDCNY;
+  const xau = snapshot.errors.fx || snapshot.fxFailed?.hf_XAU ? null : snapshot.intl.xau;
+  const xag = snapshot.fxFailed?.hf_XAG ? null : snapshot.intl.xag;
+  const au = snapshot.errors.jj || snapshot.jjFailed?.au9999 ? null : snapshot.sge.au9999;
+  const cny = snapshot.fxFailed?.USDCNY ? null : snapshot.fx.USDCNY;
   const out = {};
   if (num(xau?.price) && num(xag?.price) && xag.price !== 0) {
     const ratio = xau.price / xag.price;
@@ -407,19 +413,19 @@ function detail({key, name, code, q, decimals = 2, failed, note}) {
 }
 
 function footer(hasCache) {
-  const {errors, jjFailed} = snapshot;
-  const issues = [errors.fx, errors.jj || (Object.keys(jjFailed || {}).length ? "上海盘部分更新失败" : "")].filter(Boolean);
+  const {errors, jjFailed, fxFailed} = snapshot;
+  const issues = [errors.fx || (Object.keys(fxFailed || {}).length ? "国际盘部分更新失败" : ""), errors.jj || (Object.keys(jjFailed || {}).length ? "上海盘部分更新失败" : "")].filter(Boolean);
   return h("Row", {...columns, height: 30},
-    issues.length ? caption(issues.join(" · ") + (hasCache ? " · 橙点为缓存" : ""), {textColor: "warning"})
+    issues.length ? caption(issues.join(" · ") + (hasCache ? " · 橙点为缓存" : "") + (snapshot.updatedAt ? " · 上次成功 " + localTime(snapshot.updatedAt) : ""), {textColor: "warning"})
       : caption("新浪财经 · 国际盘与汇率     金价68 · 上海盘日价"),
     h("Spacer"), caption("每分钟刷新"));
 }
 
 function panelBody() {
-  const {intl, sge, fx, errors, jjFailed} = snapshot;
+  const {intl, sge, fx, errors, jjFailed, fxFailed} = snapshot;
   const d = derived();
   const live = (key, name, code, q, unit = "美元/盎司", decimals = 2) =>
-    ({key, name, code, unit, q, decimals, failed: errors.fx, note: "新浪财经 · 日内涨跌相对开盘价"});
+    ({key, name, code, unit, q, decimals, failed: errors.fx || fxFailed?.["hf_" + key.toUpperCase()] || fxFailed?.[key === "dxy" ? "DINIW" : key === "cny" ? "USDCNY" : ""], note: "新浪财经 · 日内涨跌相对开盘价"});
   const shanghai = (key, name, code, unit) =>
     ({key, name, code, unit, q: sge[key], failed: errors.jj || jjFailed?.[key], note: "金价68 · 日采样价，涨跌相对昨结算价"});
   const metals = [
@@ -461,14 +467,15 @@ export default {
 
   render(env) {
     const refresh = () => { void run(); };
-    if (!snapshot.updatedAt && !inFlight) setTimeout(() => { void run(); }, 0);
+    if (!snapshot.updatedAt && !inFlight && !snapshot.errors.fx) setTimeout(() => { void run(); }, 0);
 
     const au = snapshot.sge.au9999;
     const xau = snapshot.intl.xau;
     const trayText = au
       ? `上海金 ${fmt(au.price, 2)} ${signedPct(au.pct)}`
       : xau ? `国际金 $${fmt(xau.price, 2)} ${signedPct(xau.pct)}` : "";
-    const failed = snapshot.errors.jj || snapshot.errors.fx;
+    const failed = snapshot.errors.jj || snapshot.errors.fx ||
+      (au && snapshot.jjFailed?.au9999 || !au && snapshot.fxFailed?.hf_XAU ? "显示缓存行情" : "");
     const tray = {
       ...(trayText ? {title: trayText} : {icon: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+`, iconTemplate: true}),
       tooltip: trayText ? `${trayText} · 贵金属` : "贵金属 Precious Metals",
