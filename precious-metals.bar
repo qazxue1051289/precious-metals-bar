@@ -1,5 +1,5 @@
-<bar protocol-version="0" version="1.1.0" id="precious-metals" title="Precious Metals · 贵金属"
-     category="finance" description="Precious metals quotes: international gold &amp; silver, platinum, palladium (Sina Finance live quotes) and Shanghai gold Au9999 / Au(T+D) and silver Ag(T+D) (daily tables from jinjia68), DXY and USD/CNY (Sina Finance), gold-silver ratio, Shanghai-London premium, plus a 10-day close trend on the Shanghai rows. 贵金属行情：国际金银铂钯（新浪实时）、上海金 Au9999 / Au(T+D)、上海银 Ag(T+D)、金银比、内外盘溢价、美元指数与美元/人民币，上海行附10日收盘走势。"
+<bar protocol-version="0" version="1.1.1" id="precious-metals" title="Precious Metals · 贵金属"
+     category="finance" description="贵金属行情看板：菜单栏看上海金 Au9999 和涨跌，面板有国际金银铂钯（新浪实时）、上海金银、金银比、内外盘溢价、美元指数与美元/人民币。Precious metals quotes in your menu bar: Shanghai gold Au9999 at a glance, plus international gold, silver, platinum and palladium, the gold-silver ratio, Shanghai-London premium, DXY and USD/CNY."
      license="MIT" refresh="1m" material="glass"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+">
   <permissions>

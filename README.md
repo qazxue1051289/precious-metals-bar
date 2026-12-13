@@ -1,4 +1,12 @@
-# Precious Metals · 贵金属 for Metrix.Bar
+# Precious Metals · 贵金属
+
+## 中文
+
+菜单栏贵金属行情：菜单栏显示上海金 Au9999（元/克）和当日涨跌，面板列国际金银铂钯、上海金 Au9999 / Au(T+D)、上海银 Ag(T+D)，以及金银比、内外盘溢价、美元指数和美元/人民币。
+
+**用法**：下载 `precious-metals.bar` 双击安装，或在 Awesome.Metrix.Bar 里安装。无需账号和 Key。点任意一行看详情，上海三行带 10 日走势。
+
+## English
 
 A menu-bar dashboard for precious metals. The menu bar shows Shanghai gold
 Au9999 (CNY/g) with its day change; the panel lists international gold
