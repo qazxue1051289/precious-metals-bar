@@ -1,14 +1,14 @@
-<bar protocol-version="0" version="1.1.2" id="precious-metals" title="Precious Metals · 贵金属"
-     category="finance" description="贵金属行情看板：菜单栏看上海金 Au9999 和涨跌，面板有国际金银铂钯（新浪实时）、上海金银、金银比、内外盘溢价、美元指数与美元/人民币。Precious metals quotes in your menu bar: Shanghai gold Au9999 at a glance, plus international gold, silver, platinum and palladium, the gold-silver ratio, Shanghai-London premium, DXY and USD/CNY."
-     license="MIT" refresh="1m" material="solid"
-     icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+">
+<bar protocol-version="0" version="1.1.3" id="precious-metals" title="Precious Metals · 贵金属"
+     category="finance" description="贵金属行情看板：菜单栏看上海金 Au9999 和涨跌，面板有国际金银铂钯（新浪实时）、上海金银、金银比、内外盘溢价、美元指数与美元/人民币。刷新间隔可选（手动/1/5/15 分钟，默认 1 分钟）。Precious metals quotes in your menu bar: Shanghai gold Au9999 at a glance, plus international gold, silver, platinum and palladium, the gold-silver ratio, Shanghai-London premium, DXY and USD/CNY. Refresh interval is adjustable (manual / 1 / 5 / 15 min, default 1 min)."
+     license="MIT" refresh="1m" material="solid" open-mode="window" window-style="standard"
+     icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiNEOTlBMTYiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTggOS41aDEybDMuNSA4aC0xOXoiLz48cGF0aCBkPSJNOS41IDIzLjVoMTJsMy41IDhINnoiLz48cGF0aCBkPSJNMjYuNSAyMy41aDEybDMuNSA4SDIzeiIvPjwvZz48L3N2Zz4=">
   <permissions>
     <network origin="https://www.jinjia68.com" />
     <network origin="https://hq.sinajs.cn" />
   </permissions>
   <docs><![CDATA[贵金属 · Precious Metals — 菜单栏看金银铂钯行情。
 
-菜单栏显示上海金 Au9999（元/克）和当日涨跌。面板依次列：国际金 XAU/USD、上海金 Au9999、上海金 Au(T+D)、国际银 XAG/USD、上海银 Ag(T+D)、铂金、钯金，再加衍生行：金银比、内外盘溢价、美元指数、美元/人民币。点任意一行看开/高/低详情，上海三行带 10 日收盘走势，默认选中上海金 Au9999。每分钟刷新（金价68 日表最多每小时拉一次）。数据源公开、无需 Key：国际盘与汇率来自新浪财经实时行情，上海盘来自金价68日表（上金所日采样价，休市日显示最近收盘并标注日期）。某源更新失败时保留上次报价并以橙点标注，不清零。
+菜单栏显示上海金 Au9999（元/克）和当日涨跌。面板依次列：国际金 XAU/USD、上海金 Au9999、上海金 Au(T+D)、国际银 XAG/USD、上海银 Ag(T+D)、铂金、钯金，再加衍生行：金银比、内外盘溢价、美元指数、美元/人民币。点任意一行看开/高/低详情，上海三行带 10 日收盘走势，默认选中上海金 Au9999。刷新间隔可选：手动 / 1 / 5 / 15 分钟（默认 1 分钟，面板顶部切换并记住选择）；金价68 日表最多每小时拉一次。数据源公开、无需 Key：国际盘与汇率来自新浪财经实时行情，上海盘来自金价68日表（上金所日采样价，休市日显示最近收盘并标注日期）。某源更新失败时保留上次报价并以橙点标注，不清零。
 
 ---
 
@@ -19,8 +19,9 @@ international gold XAU/USD, Shanghai gold Au9999, Shanghai gold Au(T+D), interna
 XAG/USD, Shanghai silver Ag(T+D), platinum, palladium, then derived rows: gold-silver ratio,
 Shanghai-London premium, US Dollar Index (DXY) and USD/CNY. Select a row to inspect the available
 open, high and low prices. The three Shanghai quotes include a 10-day closing trend.
-Shanghai Au9999 is selected by default. Quotes refresh every minute (jinjia68 tables are re-fetched at most once an hour —
-they are daily tables and only change a few times a day).
+Shanghai Au9999 is selected by default. The refresh interval is adjustable in the panel —
+manual, 1, 5 or 15 minutes (default 1 minute, remembered across restarts); jinjia68 tables are
+re-fetched at most once an hour, as they are daily tables and only change a few times a day.
 
 Sources (public, no key, no login):
 - International metals (XAU/XAG/XPT/XPD): Sina Finance real-time quotes (hq.sinajs.cn,
@@ -50,6 +51,9 @@ Notes:
   the last successful update time; the panel never crashes on a failed fetch.]]></docs>
   <script apis="match-media localStorage"><![CDATA[
 // Precious Metals · 贵金属 for Metrix.Bar. MIT License.
+// v1.1.3: colored rounded-square icon, larger refresh button, selectable
+// refresh interval (manual / 1 / 5 / 15 min, default 1 min; the 1m host tick
+// is gated by the stored interval in scheduled()).
 // v1.0.4: Eyler's browser ALSO cannot open jinjia68.com — his IP is blocked by
 // the site (rate limit from the 1-min polling), not a worker problem. So the four
 // international rows moved to Sina Finance live quotes (hf_XAU/hf_XAG/hf_XPT/hf_XPD,
@@ -79,8 +83,11 @@ const SINA_QUOTE = "https://hq.sinajs.cn/list=hf_XAU,hf_XAG,hf_XPT,hf_XPD,DINIW,
 const G_PER_OZ = 31.1035; // grams per troy ounce
 const TREND_DAYS = 10;
 const JJ_MIN_INTERVAL_MS = 60 * 60 * 1000; // jinjia68 tables are daily; re-fetch at most once an hour
+const INTERVAL_OPTIONS = [
+  {min: 0, label: "手动"}, {min: 1, label: "1分"}, {min: 5, label: "5分"}, {min: 15, label: "15分"},
+];
 
-const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M5 14 L7.5 8 H16.5 L19 14 H5 Z" fill="#D4AF37"/><path d="M6.5 16 H17.5 L18.5 19.5 H5.5 L6.5 16 Z" fill="#B8860B"/></svg>`;
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#D99A16"/><g fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round"><path d="M18 9.5h12l3.5 8h-19z"/><path d="M9.5 23.5h12l3.5 8H6z"/><path d="M26.5 23.5h12l3.5 8H23z"/></g></svg>`;
 const ICON = {
   refresh: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9a9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5m5 4a9 9 0 0 1-9 9a9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>`,
 };
@@ -201,7 +208,7 @@ function decodeSina(text) {
 // snapshot: {updatedAt, jjFetchedAt, jjNextRetryAt, jjFailed: {key: true},
 //            intl: {key: quote}, sge: {key: quote},
 //            fx: {SYM: quote}, errors: {jj, fx}}
-let snapshot = {updatedAt: 0, jjFetchedAt: 0, jjNextRetryAt: 0, jjFailed: {}, intl: {}, sge: {}, fx: {}, errors: {}};
+let snapshot = {updatedAt: 0, lastRunAt: 0, intervalMin: 1, jjFetchedAt: 0, jjNextRetryAt: 0, jjFailed: {}, intl: {}, sge: {}, fx: {}, errors: {}};
 let inFlight = false;
 
 function loadSnapshot() {
@@ -214,6 +221,32 @@ function saveSnapshot() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(snapshot)); } catch { /* storage unavailable */ }
 }
 loadSnapshot();
+
+// Refresh interval: stored in the snapshot; snapshots from older versions
+// have no intervalMin and fall back to the original 1-minute default.
+function intervalMin() {
+  return INTERVAL_OPTIONS.some(o => o.min === snapshot.intervalMin) ? snapshot.intervalMin : 1;
+}
+// The host ticks scheduled() every minute (refresh="1m"); only run when the
+// chosen interval has elapsed since the last fetch attempt (manual or auto).
+// 30s slack absorbs tick jitter so a 1-minute interval is not skipped to 2.
+function shouldRun(now) {
+  const iv = intervalMin();
+  if (iv === 0) return false; // manual only
+  const last = snapshot.lastRunAt || snapshot.updatedAt || 0;
+  if (!last) return true;
+  return (now == null ? Date.now() : now) - last >= iv * 60000 - 30000;
+}
+function setIntervalMin(min) {
+  snapshot.intervalMin = min;
+  saveSnapshot();
+  $metrix.invalidate();
+  if (shouldRun()) void run(); // newly chosen interval already overdue: fetch now
+}
+const intervalLabel = () => {
+  const iv = intervalMin();
+  return iv ? `每 ${iv} 分钟刷新` : "手动刷新";
+};
 
 const JJ_PAGES = {au9999: "au9999", autd: "autd", agtd: "agtd"};
 const SGE_KEYS = ["au9999", "autd", "agtd"];
@@ -288,6 +321,8 @@ async function fetchFx() {
 async function run() {
   if (inFlight) return;
   inFlight = true;
+  snapshot.lastRunAt = Date.now();
+  saveSnapshot();
   try {
     // A skipped or failed source can still have cached prices.
     const [daily, live] = await Promise.all([fetchJinjia(), fetchFx()]);
@@ -324,9 +359,9 @@ function derived() {
 // ---------------------------------------------------------------- view
 
 function iconButton(svg, tip, onClick, spinning, key) {
-  return h("Column", {...(key ? {key} : {}), width: 24, height: 22, radius: 5, alignItems: "center", justify: "center",
+  return h("Column", {...(key ? {key} : {}), width: 34, height: 30, radius: 6, alignItems: "center", justify: "center",
       tooltip: tip, onClick, hover: {background: "surfaceHover"}, pressed: {background: "surfacePressed"}},
-    h("Icon", {svg, fontSize: 12, width: 12, height: 12, shrink: 0, textColor: "textMuted",
+    h("Icon", {svg, fontSize: 17, width: 17, height: 17, shrink: 0, textColor: "textMuted",
       ...(spinning ? {keyframes: {duration: 800, repeat: -1, ease: "linear",
         frames: [{at: 0, rotate: 0}, {at: 1, rotate: 360}]}} : {})}));
 }
@@ -335,6 +370,21 @@ let selected = null;
 
 const text = (value, props = {}) => h("Text", {fontSize: 12, singleLine: true, fontFeatures: "tnum", ...props}, value);
 const caption = (value, props) => text(value, {fontSize: 11, textColor: "textMuted", ...props});
+
+function intervalChips() {
+  const cur = intervalMin();
+  return h("Row", {alignItems: "center", gap: 6, paddingLeft: 14, paddingRight: 14, height: 34},
+    caption("自动刷新"),
+    INTERVAL_OPTIONS.map(o => {
+      const selected = o.min === cur;
+      const onClick = () => setIntervalMin(o.min);
+      return h("Row", {key: o.min, alignItems: "center", paddingY: 4, paddingX: 8, radius: 10,
+          background: selected ? "accent" : "surfaceHover",
+          hover: {background: "surfaceHover"}, shrink: 0, onClick},
+        h("Text", {fontSize: 11, fontWeight: selected ? 700 : 400,
+          textColor: selected ? "#FFFFFF" : "textMuted", onClick}, o.label));
+    }));
+}
 
 function trendChart(trend, decimals) {
   const ys = trend.map(p => p.close);
@@ -349,7 +399,7 @@ function trendChart(trend, decimals) {
 
 function header(refresh) {
   return h("Row", {alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 8, height: 42},
-    h("Icon", {svg: LOGO, width: 20, height: 20, fontSize: 20, textColor: "warning"}),
+    h("Icon", {svg: LOGO, width: 22, height: 22, fontSize: 22, shrink: 0}),
     text("贵金属", {fontSize: 14, fontWeight: 700}),
     caption("PRECIOUS METALS", {fontWeight: 600, letterSpacing: 0.6}),
     h("Spacer"),
@@ -424,7 +474,7 @@ function footer(hasCache) {
   return h("Row", {...columns, height: 30},
     issues.length ? caption(issues.join(" · ") + (hasCache ? " · 橙点为缓存" : "") + (snapshot.updatedAt ? " · 上次成功 " + localTime(snapshot.updatedAt) : ""), {textColor: "warning"})
       : caption("新浪财经 · 国际盘与汇率     金价68 · 上海盘日价"),
-    h("Spacer"), caption("每分钟刷新"));
+    h("Spacer"), caption(intervalLabel()));
 }
 
 function panelBody() {
@@ -467,6 +517,7 @@ function panelBody() {
 
 export default {
   async scheduled(env) {
+    if (!shouldRun()) return;
     // A slow source must not block the hook: keep loading in the background.
     await Promise.race([run(), sleep(20000)]);
   },
@@ -483,7 +534,7 @@ export default {
     const failed = snapshot.errors.jj || snapshot.errors.fx ||
       (au && snapshot.jjFailed?.au9999 || !au && snapshot.fxFailed?.hf_XAU ? "显示缓存行情" : "");
     const tray = {
-      ...(trayText ? {title: trayText} : {icon: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+`, iconTemplate: true}),
+      ...(trayText ? {title: trayText} : {icon: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiNEOTlBMTYiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTggOS41aDEybDMuNSA4aC0xOXoiLz48cGF0aCBkPSJNOS41IDIzLjVoMTJsMy41IDhINnoiLz48cGF0aCBkPSJNMjYuNSAyMy41aDEybDMuNSA4SDIzeiIvPjwvZz48L3N2Zz4=`}),
       tooltip: trayText ? `${trayText} · 贵金属` : "贵金属 Precious Metals",
       error: failed || "",
       menu: [
@@ -495,9 +546,10 @@ export default {
 
     return {
       tray,
-      panel: h("Column", {preferredWidth: WIDTH, preferredHeight: 544, fill: true, minHeight: 0, safeArea: true,
+      panel: h("Column", {preferredWidth: WIDTH, preferredHeight: 578, fill: true, minHeight: 0, safeArea: true,
           shortcuts: {"CmdOrCtrl+R": refresh}},
         header(refresh),
+        intervalChips(),
         panelBody()),
     };
   },

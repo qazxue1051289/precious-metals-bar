@@ -4,7 +4,7 @@
 
 菜单栏贵金属行情：菜单栏显示上海金 Au9999（元/克）和当日涨跌，面板列国际金银铂钯、上海金 Au9999 / Au(T+D)、上海银 Ag(T+D)，以及金银比、内外盘溢价、美元指数和美元/人民币。
 
-**用法**：下载 `precious-metals.bar` 双击安装，或在 Awesome.Metrix.Bar 里安装。无需账号和 Key。点任意一行看详情，上海三行带 10 日走势。
+**用法**：下载 `precious-metals.bar` 双击安装，或在 Awesome.Metrix.Bar 里安装。无需账号和 Key。点任意一行看详情，上海三行带 10 日走势。刷新间隔可选（手动 / 1 / 5 / 15 分钟，默认 1 分钟），面板顶部切换并记住选择；点右上角刷新按钮可随时手动刷新。
 
 ## English
 
@@ -35,11 +35,16 @@ once it is listed there. No key, no login, no setup.
 Select a row to inspect its details below the table. Shanghai Au9999 is
 selected by default. Each Shanghai quote includes a 10-day trend (real
 closes from the same tables, not interpolated). International rows have no
-trend line — Sina's quote feed carries no history. Quotes refresh every
-minute; the daily jinjia68 tables are re-fetched at most once an hour.
+trend line — Sina's quote feed carries no history. The refresh interval
+is adjustable in the panel — manual, 1, 5 or 15 minutes (default
+1 minute, remembered across restarts); the daily jinjia68 tables are
+re-fetched at most once an hour.
 
 ## Version history
 
+- **1.1.3** — New colored rounded-square icon (gold ingots), larger
+  refresh button, selectable refresh interval (manual / 1 / 5 / 15 min,
+  default 1 min).
 - **1.1.2** — Solid panel material (wallpaper no longer shows through);
   Chinese docs added ahead of the English section.
 - **1.1.1** — Bilingual title/description, Chinese first in README.
