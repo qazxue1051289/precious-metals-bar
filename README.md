@@ -62,3 +62,5 @@ re-fetched at most once an hour.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+- **1.1.4**：面板图标改图片渲染不再黑方块，窗口图标补尺寸

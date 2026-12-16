@@ -1,7 +1,7 @@
-<bar protocol-version="0" version="1.1.3" id="precious-metals" title="Precious Metals · 贵金属"
+<bar protocol-version="0" version="1.1.4" id="precious-metals" title="Precious Metals · 贵金属"
      category="finance" description="贵金属行情看板：菜单栏看上海金 Au9999 和涨跌，面板有国际金银铂钯（新浪实时）、上海金银、金银比、内外盘溢价、美元指数与美元/人民币。刷新间隔可选（手动/1/5/15 分钟，默认 1 分钟）。Precious metals quotes in your menu bar: Shanghai gold Au9999 at a glance, plus international gold, silver, platinum and palladium, the gold-silver ratio, Shanghai-London premium, DXY and USD/CNY. Refresh interval is adjustable (manual / 1 / 5 / 15 min, default 1 min)."
      license="MIT" refresh="1m" material="solid" open-mode="window" window-style="standard"
-     icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiNEOTlBMTYiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTggOS41aDEybDMuNSA4aC0xOXoiLz48cGF0aCBkPSJNOS41IDIzLjVoMTJsMy41IDhINnoiLz48cGF0aCBkPSJNMjYuNSAyMy41aDEybDMuNSA4SDIzeiIvPjwvZz48L3N2Zz4=">
+     icon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDQ4IDQ4Ij48cmVjdCB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHJ4PSIxMSIgZmlsbD0iI0Q5OUExNiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIzLjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xOCA5LjVoMTJsMy41IDhoLTE5eiIvPjxwYXRoIGQ9Ik05LjUgMjMuNWgxMmwzLjUgOEg2eiIvPjxwYXRoIGQ9Ik0yNi41IDIzLjVoMTJsMy41IDhIMjN6Ii8+PC9nPjwvc3ZnPg==">
   <permissions>
     <network origin="https://www.jinjia68.com" />
     <network origin="https://hq.sinajs.cn" />
@@ -87,7 +87,7 @@ const INTERVAL_OPTIONS = [
   {min: 0, label: "手动"}, {min: 1, label: "1分"}, {min: 5, label: "5分"}, {min: 15, label: "15分"},
 ];
 
-const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#D99A16"/><g fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round"><path d="M18 9.5h12l3.5 8h-19z"/><path d="M9.5 23.5h12l3.5 8H6z"/><path d="M26.5 23.5h12l3.5 8H23z"/></g></svg>`;
+const LOGO = `<svg width="48" height="48" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#D99A16"/><g fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round"><path d="M18 9.5h12l3.5 8h-19z"/><path d="M9.5 23.5h12l3.5 8H6z"/><path d="M26.5 23.5h12l3.5 8H23z"/></g></svg>`;
 const ICON = {
   refresh: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9a9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5m5 4a9 9 0 0 1-9 9a9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>`,
 };
@@ -399,7 +399,7 @@ function trendChart(trend, decimals) {
 
 function header(refresh) {
   return h("Row", {alignItems: "center", gap: 6, paddingLeft: 10, paddingRight: 8, height: 42},
-    h("Icon", {svg: LOGO, width: 22, height: 22, fontSize: 22, shrink: 0}),
+    h("Image", {src: "data:image/svg+xml;base64," + btoa(LOGO), width: 22, height: 22, shrink: 0}),
     text("贵金属", {fontSize: 14, fontWeight: 700}),
     caption("PRECIOUS METALS", {fontWeight: 600, letterSpacing: 0.6}),
     h("Spacer"),
