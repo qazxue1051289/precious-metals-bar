@@ -1,12 +1,18 @@
-<bar protocol-version="0" version="1.1.1" id="precious-metals" title="Precious Metals · 贵金属"
+<bar protocol-version="0" version="1.1.2" id="precious-metals" title="Precious Metals · 贵金属"
      category="finance" description="贵金属行情看板：菜单栏看上海金 Au9999 和涨跌，面板有国际金银铂钯（新浪实时）、上海金银、金银比、内外盘溢价、美元指数与美元/人民币。Precious metals quotes in your menu bar: Shanghai gold Au9999 at a glance, plus international gold, silver, platinum and palladium, the gold-silver ratio, Shanghai-London premium, DXY and USD/CNY."
-     license="MIT" refresh="1m" material="glass"
+     license="MIT" refresh="1m" material="solid"
      icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTUgMTQgTDcuNSA4IEgxNi41IEwxOSAxNCBINSBaIiBmaWxsPSIjRDRBRjM3Ii8+PHBhdGggZD0iTTYuNSAxNiBIMTcuNSBMMTguNSAxOS41IEg1LjUgTDYuNSAxNiBaIiBmaWxsPSIjQjg4NjBCIi8+PC9zdmc+">
   <permissions>
     <network origin="https://www.jinjia68.com" />
     <network origin="https://hq.sinajs.cn" />
   </permissions>
-  <docs><![CDATA[Precious Metals · 贵金属 — menu-bar quotes for gold, silver, platinum and palladium.
+  <docs><![CDATA[贵金属 · Precious Metals — 菜单栏看金银铂钯行情。
+
+菜单栏显示上海金 Au9999（元/克）和当日涨跌。面板依次列：国际金 XAU/USD、上海金 Au9999、上海金 Au(T+D)、国际银 XAG/USD、上海银 Ag(T+D)、铂金、钯金，再加衍生行：金银比、内外盘溢价、美元指数、美元/人民币。点任意一行看开/高/低详情，上海三行带 10 日收盘走势，默认选中上海金 Au9999。每分钟刷新（金价68 日表最多每小时拉一次）。数据源公开、无需 Key：国际盘与汇率来自新浪财经实时行情，上海盘来自金价68日表（上金所日采样价，休市日显示最近收盘并标注日期）。某源更新失败时保留上次报价并以橙点标注，不清零。
+
+---
+
+Precious Metals · 贵金属 — menu-bar quotes for gold, silver, platinum and palladium.
 
 Menu bar shows Shanghai gold Au9999 (CNY/g) with its day change. The panel lists, in order:
 international gold XAU/USD, Shanghai gold Au9999, Shanghai gold Au(T+D), international silver

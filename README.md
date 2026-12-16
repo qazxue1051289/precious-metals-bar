@@ -40,6 +40,10 @@ minute; the daily jinjia68 tables are re-fetched at most once an hour.
 
 ## Version history
 
+- **1.1.2** — Solid panel material (wallpaper no longer shows through);
+  Chinese docs added ahead of the English section.
+- **1.1.1** — Bilingual title/description, Chinese first in README.
+
 - **1.0.4** — International rows moved to Sina live quotes (the jinjia68
   site had rate-limited the author's IP); intraday change vs the open.
 - **1.0.3** — jinjia68 fetched at most once an hour, 30-minute backoff after
