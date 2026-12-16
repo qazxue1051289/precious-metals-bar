@@ -64,3 +64,7 @@ re-fetched at most once an hour.
 MIT. See [LICENSE](LICENSE).
 
 - **1.1.4**：面板图标改图片渲染不再黑方块，窗口图标补尺寸
+
+**v1.1.5**：图标改命名图标 ri:coins-line、窗口改 frameless（悬停置顶/关闭，同 Speedtest）。
+
+- **1.1.5** — Named ri:coins-line icon and frameless window (hover pin/close, like Speedtest).

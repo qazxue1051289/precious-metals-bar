@@ -1,7 +1,7 @@
-<bar protocol-version="0" version="1.1.4" id="precious-metals" title="Precious Metals · 贵金属"
+<bar protocol-version="0" version="1.1.5" id="precious-metals" title="Precious Metals · 贵金属"
      category="finance" description="贵金属行情看板：菜单栏看上海金 Au9999 和涨跌，面板有国际金银铂钯（新浪实时）、上海金银、金银比、内外盘溢价、美元指数与美元/人民币。刷新间隔可选（手动/1/5/15 分钟，默认 1 分钟）。Precious metals quotes in your menu bar: Shanghai gold Au9999 at a glance, plus international gold, silver, platinum and palladium, the gold-silver ratio, Shanghai-London premium, DXY and USD/CNY. Refresh interval is adjustable (manual / 1 / 5 / 15 min, default 1 min)."
-     license="MIT" refresh="1m" material="solid" open-mode="window" window-style="standard"
-     icon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDQ4IDQ4Ij48cmVjdCB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHJ4PSIxMSIgZmlsbD0iI0Q5OUExNiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIzLjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xOCA5LjVoMTJsMy41IDhoLTE5eiIvPjxwYXRoIGQ9Ik05LjUgMjMuNWgxMmwzLjUgOEg2eiIvPjxwYXRoIGQ9Ik0yNi41IDIzLjVoMTJsMy41IDhIMjN6Ii8+PC9nPjwvc3ZnPg==">
+     license="MIT" refresh="1m" material="solid" open-mode="window" window-style="frameless"
+     icon="ri:coins-line">
   <permissions>
     <network origin="https://www.jinjia68.com" />
     <network origin="https://hq.sinajs.cn" />
@@ -534,6 +534,7 @@ export default {
     const failed = snapshot.errors.jj || snapshot.errors.fx ||
       (au && snapshot.jjFailed?.au9999 || !au && snapshot.fxFailed?.hf_XAU ? "显示缓存行情" : "");
     const tray = {
+      icon: "data:image/svg+xml," + encodeURIComponent(LOGO),
       ...(trayText ? {title: trayText} : {icon: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiNEOTlBMTYiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTggOS41aDEybDMuNSA4aC0xOXoiLz48cGF0aCBkPSJNOS41IDIzLjVoMTJsMy41IDhINnoiLz48cGF0aCBkPSJNMjYuNSAyMy41aDEybDMuNSA4SDIzeiIvPjwvZz48L3N2Zz4=`}),
       tooltip: trayText ? `${trayText} · 贵金属` : "贵金属 Precious Metals",
       error: failed || "",
